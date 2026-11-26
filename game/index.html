@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TIDEWING: Island Air Post</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/hudOverlay.css">
+  <link rel="stylesheet" href="css/menuScreens.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="hud-left" class="panel">
+      <div class="readout"><span class="lbl">ALT</span><span id="hud-alt" class="val">0</span><span class="unit">m</span></div>
+      <div class="readout"><span class="lbl">SPD</span><span id="hud-spd" class="val">0</span><span class="unit">kt</span></div>
+      <div class="readout"><span class="lbl">VS</span><span id="hud-vs" class="val">0</span><span class="unit">m/s</span></div>
+    </div>
+
+    <div id="hud-top">
+      <div class="readout hdg"><span class="lbl">HDG</span><span id="hud-hdg" class="val">070</span><span class="unit">&deg;</span></div>
+      <div id="compass"><div id="compass-strip"></div><div id="compass-needle"></div></div>
+    </div>
+
+    <div id="hud-right">
+      <canvas id="minimap" width="168" height="168"></canvas>
+    </div>
+
+    <div id="hud-bottom-left" class="panel">
+      <div class="bar-row"><span class="lbl">THR</span><div class="bar"><div id="bar-thr" class="fill thr"></div></div><span id="txt-thr" class="pct">0%</span></div>
+      <div class="bar-row"><span class="lbl">FUEL</span><div class="bar"><div id="bar-fuel" class="fill fuel"></div></div><span id="txt-fuel" class="pct">100%</span></div>
+      <div class="bar-row"><span class="lbl">DMG</span><div class="bar"><div id="bar-dmg" class="fill dmg"></div></div><span id="txt-dmg" class="pct">0%</span></div>
+    </div>
+
+    <div id="hud-objective" class="panel"><span class="tag">OBJECTIVE</span><span id="objective-text">FREE FLIGHT</span><span id="hud-distance" class="dist hidden"></span></div>
+    <div id="hud-stall" class="stall-alert hidden">STALL!</div>
+    <div id="hud-message" class="message hidden"></div>
+    <div id="reticle"></div>
+  </div>
+
+  <div id="menu">
+    <div class="menu-panel">
+      <div class="logo">TIDE<span>WING</span></div>
+      <div class="tagline">ISLAND AIR POST &middot; SELA ISLES</div>
+      <p class="blurb">Dusk over the Sela Isles. Fly the Tidewing T-2 delivering mail and medicine between islands, from Bay Strip to Hill Strip.</p>
+      <div class="mission-list">
+        <button id="btn-mission-1" class="mission-btn" data-mission="1"><b>Mission 1</b><i>Ring Run, Harbor Bay</i></button>
+        <button id="btn-mission-2" class="mission-btn" data-mission="2"><b>Mission 2</b><i>Medicine to Coral Island</i></button>
+        <button id="btn-mission-3" class="mission-btn" data-mission="3"><b>Mission 3</b><i>Mail to Hill Strip</i></button>
+        <button id="btn-free" class="mission-btn free" data-mission="0"><b>Free Flight</b><i>Free flying across the isles</i></button>
+      </div>
+      <div class="controls-hint">
+        <span><kbd>Shift</kbd>/<kbd>Ctrl</kbd> throttle</span>
+        <span><kbd>W</kbd><kbd>S</kbd> pitch</span>
+        <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> roll</span>
+        <span><kbd>A</kbd><kbd>D</kbd> rudder</span>
+        <span><kbd>F</kbd> flaps</span>
+        <span><kbd>B</kbd> brake / drop crate</span>
+        <span><kbd>Space</kbd> drop crate</span>
+        <span><kbd>C</kbd> camera</span>
+        <span><kbd>R</kbd> restart</span>
+        <span><kbd>P</kbd>/<kbd>Esc</kbd> pause</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="briefing-screen" class="overlay-screen hidden">
+    <div class="menu-panel compact">
+      <div id="briefing-tag" class="tagline">FLIGHT BRIEFING</div>
+      <h2 id="briefing-title" class="screen-title">Ring Run, Harbor Bay</h2>
+      <p id="briefing-desc" class="blurb"></p>
+      <div id="briefing-meta" class="briefing-meta"></div>
+      <div class="action-row">
+        <button id="btn-briefing-fly" class="action-btn primary">FLY</button>
+        <button id="btn-briefing-back" class="action-btn">BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-screen" class="overlay-screen hidden">
+    <div class="menu-panel compact">
+      <div class="tagline">TIDEWING T-2</div>
+      <h2 class="screen-title">PAUSED</h2>
+      <p class="blurb">Flight paused. Choose resume to return to the cockpit.</p>
+      <div class="action-row">
+        <button id="btn-pause-resume" class="action-btn primary">RESUME</button>
+        <button id="btn-pause-restart" class="action-btn">RETRY MISSION</button>
+        <button id="btn-pause-title" class="action-btn">BACK TO TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="debrief-screen" class="overlay-screen hidden">
+    <div class="menu-panel compact">
+      <div id="debrief-status" class="debrief-status">MISSION COMPLETE</div>
+      <div id="debrief-mission" class="debrief-mission"></div>
+      <div id="debrief-grade" class="debrief-grade">GRADE A</div>
+      <div id="debrief-detail" class="debrief-detail"></div>
+      <div class="action-row">
+        <button id="btn-debrief-retry" class="action-btn primary">FLY AGAIN</button>
+        <button id="btn-debrief-title" class="action-btn">BACK TO TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fatal" class="hidden"></div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/core/seededRandom.js"></script>
+  <script src="js/core/valueNoise.js"></script>
+  <script src="js/core/inputController.js"></script>
+  <script src="js/core/gameLoop.js"></script>
+  <script src="js/world/islandTerrain.js"></script>
+  <script src="js/world/oceanSurface.js"></script>
+  <script src="js/world/skyAndLighting.js"></script>
+  <script src="js/world/runwayBuilder.js"></script>
+  <script src="js/world/windField.js"></script>
+  <script src="js/world/propScatter.js"></script>
+  <script src="js/world/cloudLayer.js"></script>
+  <script src="js/aircraft/tidewingModel.js"></script>
+  <script src="js/aircraft/flightDynamics.js"></script>
+  <script src="js/aircraft/landingGear.js"></script>
+  <script src="js/aircraft/fuelSystem.js"></script>
+  <script src="js/aircraft/damageModel.js"></script>
+  <script src="js/camera/chaseCamera.js"></script>
+  <script src="js/camera/cockpitCamera.js"></script>
+  <script src="js/cockpit/gaugeRenderer.js"></script>
+  <script src="js/cockpit/instrumentPanel.js"></script>
+  <script src="js/ui/hudOverlay.js"></script>
+  <script src="js/ui/miniMap.js"></script>
+  <script src="js/ui/menuScreens.js"></script>
+  <script src="js/ui/photoMode.js"></script>
+  <script src="js/missions/missionCatalog.js"></script>
+  <script src="js/missions/ringCourseMission.js"></script>
+  <script src="js/missions/supplyDropMission.js"></script>
+  <script src="js/missions/islandHopMission.js"></script>
+  <script src="js/missions/missionDirector.js"></script>
+  <script src="js/effects/crashEffects.js"></script>
+  <script src="js/effects/engineAudio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
